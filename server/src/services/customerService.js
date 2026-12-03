@@ -4,6 +4,8 @@
 
 import { db } from '../config/database.js';
 import { logger } from '../utils/logger.js';
+import { coordinates } from '../utils/outletRouting.js';
+import {employeeRef,findEmployeeByAnyId,toDbId} from '../utils/id.js';
 
 export const customerService = {
   async getCustomers(companyId, filters = {}) {
@@ -96,6 +98,14 @@ export const customerService = {
   },
 
   async createCustomer(customerData, user) {
+    if(!String(customerData.name||'').trim()) throw new Error('Outlet name is required.');
+    const gps=coordinates(customerData);
+    if(!gps) throw new Error('Enter valid outlet latitude and longitude.');
+    const admin=['ADMIN','SUPER_ADMIN','IT_ADMIN','CEO','CTO'].includes(String(user?.role_code).toUpperCase());
+    if(!admin) {
+      if(!user?.employee)throw new Error('A linked staff profile is required to register an outlet.');
+      customerData={...customerData,assigned_agent_id:employeeRef(user.employee)};
+    } else if(customerData.assigned_agent_id && !await findEmployeeByAnyId(db,customerData.assigned_agent_id,user.company_id))throw new Error('Assigned agent must belong to your company.');
     const compId = Number(user?.company_id || customerData.company_id || 1);
     const created = await db.insert('customers', {
       company_id: compId,
@@ -108,15 +118,15 @@ export const customerService = {
       territory_id: customerData.territory_id ? Number(customerData.territory_id) : 1,
       territory: customerData.territory || 'Lagos Mainland',
       address: customerData.address,
-      latitude: customerData.latitude ? Number(customerData.latitude) : 6.5244,
-      longitude: customerData.longitude ? Number(customerData.longitude) : 3.3792,
+      latitude: gps.latitude,
+      longitude: gps.longitude,
       geofence_radius: Number(customerData.geofence_radius || 150),
       contact_person: customerData.contact_person || '',
       phone: customerData.phone || '',
       email: customerData.email || '',
       credit_limit: Number(customerData.credit_limit || 1000000),
       balance: Number(customerData.balance || 0),
-      assigned_agent_id: customerData.assigned_agent_id ? Number(customerData.assigned_agent_id) : null,
+      assigned_agent_id: customerData.assigned_agent_id ? toDbId(customerData.assigned_agent_id) : null,
       assigned_supervisor_id: customerData.assigned_supervisor_id ? Number(customerData.assigned_supervisor_id) : null,
       status: 'active',
       total_sales_ngn: 0

@@ -21,6 +21,13 @@ function getAuthToken() {
 }
 
 export async function request(path, options = {}) {
+  if(path.startsWith('/outlet-routes')) {
+    if(!navigator.onLine) throw new Error('Connect to the internet to load or publish outlet routes.');
+    const response=await fetch(API_BASE+path,{...options,headers:{Authorization:'Bearer '+getAuthToken(),'Content-Type':'application/json',...options.headers}});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error?.message||'Route request failed.');
+    return result.data;
+  }
   const method = options.method || 'GET';
   const token = getAuthToken();
   const isFormData = options.body instanceof FormData;

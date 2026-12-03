@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Shell from './components/layout/Shell';
+import WeeklyOutletRoutes from './components/field/WeeklyOutletRoutes';
 import LoginPage from './pages/LoginPage';
 import FirstLoginPasswordModal from './components/employee/FirstLoginPasswordModal';
 import GlobalAlertBanner from './components/layout/GlobalAlertBanner';
@@ -209,6 +210,7 @@ export default function App() {
 
   // Render Role & Feature Dashboards with Strict Least-Privilege Routing Guards
   const renderDashboard = () => {
+    if(currentTab === 'outlet_routes') return <WeeklyOutletRoutes user={user} />;
     const role = user?.role_code;
     const isAgent = ['FIELD_AGENT', 'SALES_AGENT', 'BRAND_AMBASSADOR', 'PROMOTER'].includes(role);
 

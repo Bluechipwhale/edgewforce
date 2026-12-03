@@ -151,7 +151,8 @@ export const fieldService = {
     const isShiftEligible = isShiftEligibleRole(employee.role_code, employee.position);
 
     // 2. Validate GPS coordinates and accuracy bounds
-    if (!latitude || !longitude) {
+    const {coordinates}=await import('../utils/outletRouting.js');
+    if (!coordinates({latitude,longitude})) {
       throw new Error('Device GPS coordinates are required to check in. Please ensure location services are enabled.');
     }
 
@@ -799,8 +800,14 @@ export const fieldService = {
 
     const code = `STR-${Math.floor(100 + Math.random() * 900)}`;
     const geofenceRadius = Number(approvalData.geofence_radius || request.geofence_radius || 150);
-    const lat = Number(approvalData.latitude || request.latitude);
-    const lng = Number(approvalData.longitude || request.longitude);
+    if(req?.user && Number(request.company_id)!==Number(req.user.company_id)) throw new Error('Store request not found in your company.');
+    const lat = Number(approvalData.latitude ?? request.latitude);
+    const lng = Number(approvalData.longitude ?? request.longitude);
+    const {coordinates:outletCoordinates}=await import('../utils/outletRouting.js');
+    if(!outletCoordinates({latitude:approvalData.latitude ?? request.latitude,longitude:approvalData.longitude ?? request.longitude}))throw new Error('Valid outlet coordinates are required before approval.');
+    const {findEmployeeByAnyId:findRouteAgent,employeeRef:routeAgentRef}=await import('../utils/id.js');
+    const routeAgent=await findRouteAgent(db,approvalData.assigned_agent_id || approvalData.assigned_sales_agents?.[0] || request.requested_by,request.company_id);
+    if(!routeAgent)throw new Error('Select an assigned agent in this company before approving the outlet.');
     const territory = approvalData.territory || request.territory || 'Lagos Mainland';
 
     // 1. Create official approved store
@@ -825,6 +832,8 @@ export const fieldService = {
 
     // 2. Also register in customers table for seamless sales/POS compatibility
     await db.insert('customers', {
+      company_id: Number(request.company_id),
+      assigned_agent_id: routeAgentRef(routeAgent),
       code,
       name: store.name,
       contact_person: store.contact_person,

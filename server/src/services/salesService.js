@@ -93,6 +93,12 @@ export const salesService = {
    * Registers a new merchant with GPS coordinates.
    */
   async createCustomer(data, employeeId, req = null) {
+    const {coordinates}=await import('../utils/outletRouting.js');
+    const {findEmployeeByAnyId,employeeRef}=await import('../utils/id.js');
+    const gps=coordinates(data);
+    if(!gps)throw new Error('Valid outlet latitude and longitude are required.');
+    const agent=await findEmployeeByAnyId(db,employeeId,req?.user?.company_id||1);
+    if(!agent)throw new Error('A linked agent profile is required.');
     const { code, name, contact_person, phone, email, address, territory, latitude, longitude, credit_limit } = data;
 
     if (!name || !address) {
@@ -106,6 +112,8 @@ export const salesService = {
     }
 
     const customer = await db.insert('customers', {
+      company_id: Number(agent.company_id),
+      assigned_agent_id: employeeRef(agent),
       code: customerCode,
       name,
       contact_person: contact_person || '',
@@ -113,8 +121,8 @@ export const salesService = {
       email: email || '',
       address,
       territory: territory || 'Lagos Mainland',
-      latitude: latitude ? Number(latitude) : null,
-      longitude: longitude ? Number(longitude) : null,
+      latitude: gps.latitude,
+      longitude: gps.longitude,
       balance: 0.00,
       credit_limit: Number(credit_limit || 500000.00),
       registered_by: Number(employeeId),

@@ -42,11 +42,11 @@ export default function StoreRequestModal({ isOpen, onClose, onSuccess }) {
     setLocation(prev => ({ ...prev, loading: true, error: null }));
     if (!navigator.geolocation) {
       setLocation({
-        latitude: 6.4281,
-        longitude: 3.4219,
-        accuracy: 5.0,
+        latitude: null,
+        longitude: null,
+        accuracy: null,
         loading: false,
-        error: 'Geolocation not supported by browser. Defaulted to Victoria Island GPS.'
+        error: 'Geolocation unavailable. Enter and verify the outlet coordinates.'
       });
       return;
     }
@@ -63,11 +63,11 @@ export default function StoreRequestModal({ isOpen, onClose, onSuccess }) {
       },
       (err) => {
         setLocation({
-          latitude: 6.4281,
-          longitude: 3.4219,
-          accuracy: 5.0,
+          latitude: null,
+          longitude: null,
+          accuracy: null,
           loading: false,
-          error: `GPS fallback active: ${err.message}`
+          error: `GPS unavailable: ${err.message}. Enter and verify the outlet coordinates.`
         });
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
@@ -105,6 +105,9 @@ export default function StoreRequestModal({ isOpen, onClose, onSuccess }) {
       return;
     }
 
+    if(location.latitude===null || location.longitude===null || location.latitude==='' || location.longitude==='' || !Number.isFinite(Number(location.latitude)) || !Number.isFinite(Number(location.longitude)) || Math.abs(Number(location.latitude))>90 || Math.abs(Number(location.longitude))>180) {
+      setErrorMsg('Capture or enter valid outlet coordinates before registration.'); return;
+    }
     setSubmitting(true);
     setErrorMsg('');
     setSuccessMsg('');
@@ -118,9 +121,9 @@ export default function StoreRequestModal({ isOpen, onClose, onSuccess }) {
       data.append('phone', formData.phone);
       data.append('territory', formData.territory);
       data.append('notes', formData.notes);
-      data.append('latitude', location.latitude || 6.4281);
-      data.append('longitude', location.longitude || 3.4219);
-      data.append('accuracy', location.accuracy || 5);
+      data.append('latitude', location.latitude);
+      data.append('longitude', location.longitude);
+      if(location.accuracy != null) data.append('accuracy', location.accuracy);
 
       if (storePhoto) data.append('store_photo', storePhoto);
       if (storefrontPhoto) data.append('storefront_photo', storefrontPhoto);
@@ -169,7 +172,7 @@ export default function StoreRequestModal({ isOpen, onClose, onSuccess }) {
               <MapPin className="w-4 h-4 text-orange-500 shrink-0" />
               <div>
                 <span className="font-bold text-zinc-900 dark:text-zinc-100">
-                  {location.loading ? 'Acquiring GPS coordinates...' : `GPS: ${Number(location.latitude || 6.4281).toFixed(5)}, ${Number(location.longitude || 3.4219).toFixed(5)}`}
+                  {location.loading ? 'Acquiring GPS coordinates...' : location.latitude==null ? 'GPS required' : `GPS: ${Number(location.latitude).toFixed(5)}, ${Number(location.longitude).toFixed(5)}`}
                 </span>
                 <div className="text-[10px] text-zinc-500">
                   Accuracy: ±{Math.round(location.accuracy || 5)}m &bull; Geofenced Site Verification

@@ -1,0 +1,11 @@
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import { requireAuth } from '../middleware/auth.js';
+import { outletRouteService as service } from '../services/outletRouteService.js';
+const router=express.Router(); router.use(requireAuth);
+router.use(rateLimit({windowMs:60000,max:60}));
+const handle=fn=>async(req,res)=>{try{res.json({data:await fn(req)});}catch(e){res.status(e.status||400).json({error:{message:e.message}});}};
+router.get('/people',handle(req=>service.people(req.user)));
+router.get('/',handle(req=>service.read(req.user,req.query)));
+router.put('/',handle(req=>service.save(req.user,req.body)));
+export default router;

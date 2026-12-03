@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateWeek,validateDays,coordinates,km,monday} from '../utils/outletRouting.js';
+import {createOutletRouteService} from '../services/outletRouteService.js';
+import {db} from '../config/database.js';
+import {customerService} from '../services/customerService.js';
+import {salesService} from '../services/salesService.js';
+test('both outlet registration APIs require real GPS and assign new outlets to their agent',async()=>{
+ const employee=await db.insert('employees',{id:73001,company_id:73,first_name:'Route',last_name:'Test',status:'active'});
+ const user={id:73002,company_id:73,role_code:'SALES_AGENT',employee};
+ await assert.rejects(()=>customerService.createCustomer({name:'No GPS'},user),/latitude/);
+ await assert.rejects(()=>salesService.createCustomer({name:'No GPS',address:'Test'},employee.id,{user}),/latitude/);
+ const c=await customerService.createCustomer({name:'Actual coordinate',latitude:6.51,longitude:3.31,assigned_agent_id:999},user);
+ assert.equal(c.company_id,73);assert.equal(String(c.assigned_agent_id),String(employee.id));
+ const s=await salesService.createCustomer({code:'ROUTE-REG-TEST',name:'Sales registration',address:'Test',latitude:6.52,longitude:3.32},employee.id,{user,headers:{},ip:'127.0.0.1'});
+ assert.equal(s.company_id,73);assert.equal(String(s.assigned_agent_id),String(employee.id));
+ const svc=createOutletRouteService(db,null),plan=await svc.read(user,{week:'2026-12-03'});
+ assert.equal(plan.days.flatMap(d=>d.stops).length,2);
+});
+test('150 nearby outlets produce six ordered days of 25 without duplicates',()=>{
+ const customers=Array.from({length:150},(_,i)=>({id:i+1,latitude:6+i*0.00005,longitude:3}));
+ const days=generateWeek(customers);
+ assert.deepEqual(days.map(d=>d.length),[25,25,25,25,25,25]);
+ assert.equal(new Set(days.flat()).size,150);
+ for(const day of days)for(let i=1;i<day.length;i++)assert.ok(km(customers[Number(day[i-1])-1],customers[Number(day[i])-1])<=5);
+ assert.deepEqual(validateDays(days,customers),days);
+});
+test('sparse outlets, invalid GPS and overflow are explicit, never invented',()=>{
+ assert.equal(coordinates({latitude:null,longitude:3}),null);
+ assert.equal(coordinates({latitude:'',longitude:3}),null);
+ assert.equal(coordinates({latitude:91,longitude:3}),null);
+ assert.deepEqual(coordinates({latitude:0,longitude:0}),{latitude:0,longitude:0});
+ assert.deepEqual(generateWeek([{id:1,latitude:6,longitude:3},{id:2,latitude:8,longitude:3}]).map(d=>d.length),[1,1,0,0,0,0]);
+ assert.equal(generateWeek(Array.from({length:160},(_,i)=>({id:i,latitude:6+i*.00001,longitude:3}))).flat().length,150);
+ assert.throws(()=>validateDays([['1','1'],[],[],[],[],[]],[{id:1,latitude:6,longitude:3}]),/twice/);
+ assert.equal(monday('2026-12-06'),'2026-11-30');
+ assert.throws(()=>monday('2026-02-30'));
+});
+test('tenant/agent isolation, admin edits, stale revisions and reassignments',async()=>{
+ const employees=[{id:1,uuid:'agent-one',company_id:1,status:'active'},{id:2,uuid:'agent-two',company_id:2,status:'active'}];
+ const customers=[{id:10,company_id:1,assigned_agent_id:'agent-one',latitude:6,longitude:3,status:'active'},{id:11,company_id:2,assigned_agent_id:'agent-two',latitude:6,longitude:3,status:'active'}];
+ const tables={employees,customers,sales_route_plans:[]};
+ const db={find:async(t,f={})=>tables[t].filter(r=>Object.entries(f).every(([k,v])=>String(r[k])===String(v))),findById:async(t,id)=>tables[t].find(r=>String(r.id)===String(id)),transaction:fn=>fn(),insert:async(t,r)=>{tables[t].push(r);return r;},update:async(t,id,r)=>Object.assign(tables[t].find(x=>x.id===id),r)};
+ const svc=createOutletRouteService(db,null),admin={id:5,company_id:1,role_code:'ADMIN'},agent={id:6,company_id:1,role_code:'SALES_AGENT',employee:employees[0]};
+ const plan=await svc.read(agent,{week:'2026-12-02'});
+ assert.equal(plan.days[0].stops[0].id,10);
+ await assert.rejects(()=>svc.read(agent,{agent_id:2}),/own route/);
+ await assert.rejects(()=>svc.read(admin,{agent_id:2}),/not found/);
+ await assert.rejects(()=>svc.save(agent,{agent_id:1}),/administrators/);
+ await svc.save(admin,{agent_id:1,week:plan.week,revision:0,days:[['10'],[],[],[],[],[]]});
+ await assert.rejects(()=>svc.save(admin,{agent_id:1,week:plan.week,revision:0,days:[['10'],[],[],[],[],[]]}),/Another administrator/);
+ customers[0].assigned_agent_id='someone-else';
+ const revised=await svc.read(agent,{week:plan.week});
+ assert.equal(revised.days[0].stops.length,0);assert.equal(revised.staleStops,1);
+});

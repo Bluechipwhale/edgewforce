@@ -31,6 +31,7 @@ import customerRoutes from './routes/customerRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
 import locationRoutes from './routes/locationRoutes.js';
 import scheduleRoutes from './routes/scheduleRoutes.js';
+import outletRouteRoutes from './routes/outletRouteRoutes.js';
 import { requireAuth } from './middleware/auth.js';
 import { employeeService } from './services/employeeService.js';
 import { reminderWorker } from './services/reminderWorker.js';
@@ -124,6 +125,7 @@ app.use('/api/tasks', taskRoutes);
 app.use('/api/locations', locationRoutes);
 app.use('/api/work-locations', locationRoutes);
 app.use('/api/schedules', scheduleRoutes);
+app.use('/api/outlet-routes', outletRouteRoutes);
 
 
 // Compatibility route for idle telemetry
