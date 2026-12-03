@@ -13,6 +13,7 @@
     "start": "node server.js",
     "server": "node server/src/index.js",
     "build": "npm --workspace client run build",
+    "build:route-portal": "npm --workspace client exec -- vite build --config route-portal/vite.config.js",
     "vercel-build": "npm --workspace client run build",
     "postinstall": "npm --workspace client run build",
     "dev": "npx --yes concurrently \"npm --workspace server run dev\" \"npm --workspace client run dev\"",
