@@ -1,3 +1,4 @@
 @import "../src/index.css";
 @source "../src/components/field/WeeklyOutletRoutes.jsx";
 @source "./entry.jsx";
+@source "../src/components/field/OutletRegistration.jsx";
