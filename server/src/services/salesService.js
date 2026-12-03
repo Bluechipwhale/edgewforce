@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import { db } from '../config/database.js';
+import {randomUUID} from 'node:crypto';
 import { calculateOrderTotals, calculateCommission, VAT_RATE } from '../utils/calculations.js';
 import { recordAudit } from '../middleware/auditLogger.js';
 import { storageService } from './storageService.js';
@@ -105,7 +106,7 @@ export const salesService = {
       throw new Error('Merchant name and address are required.');
     }
 
-    const customerCode = code || `CUST-${Math.floor(100 + Math.random() * 900)}`;
+    const customerCode = code || 'CUST-'+randomUUID();
     const existing = await db.findOne('customers', { code: customerCode });
     if (existing) {
       throw new Error(`A customer with code ${customerCode} already exists.`);

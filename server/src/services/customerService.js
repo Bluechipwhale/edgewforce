@@ -3,6 +3,7 @@
 // ==============================================================================
 
 import { db } from '../config/database.js';
+import {randomUUID} from 'node:crypto';
 import { logger } from '../utils/logger.js';
 import { coordinates } from '../utils/outletRouting.js';
 import {employeeRef,findEmployeeByAnyId,toDbId} from '../utils/id.js';
@@ -109,7 +110,7 @@ export const customerService = {
     const compId = Number(user?.company_id || customerData.company_id || 1);
     const created = await db.insert('customers', {
       company_id: compId,
-      code: customerData.code || `CUST-${Date.now().toString().slice(-4)}`,
+      code: customerData.code || 'CUST-'+randomUUID(),
       name: customerData.name,
       business_name: customerData.business_name || customerData.name,
       customer_type: customerData.customer_type || 'Retail',
