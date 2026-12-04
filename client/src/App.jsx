@@ -32,9 +32,9 @@ export default function App() {
     const timeoutMs = 2 * 60 * 60 * 1000;
     const key = 'ewf_last_interaction_at';
     const check = () => {
-      const last = Number(sessionStorage.getItem(key) || Date.now());
+      const last = Number(localStorage.getItem(key) || Date.now());
       if (Date.now() - last >= timeoutMs && (localStorage.getItem('ewf_token') || localStorage.getItem('ewf_supabase_auth'))) {
-        sessionStorage.removeItem(key);
+        localStorage.removeItem(key);
         localStorage.setItem('ewf_logout_reason', 'Signed out after two hours without app interaction.');
         signOutSupabase().catch(() => {});
         localStorage.removeItem('ewf_token');
@@ -42,11 +42,11 @@ export default function App() {
         window.location.assign('/');
       }
     };
-    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, String(Date.now()));
+    if (!localStorage.getItem(key)) localStorage.setItem(key, String(Date.now()));
     const interact = e => {
       if (!e.isTrusted || document.visibilityState !== 'visible') return;
       check();
-      if (Date.now() - Number(sessionStorage.getItem(key) || 0) < timeoutMs) sessionStorage.setItem(key, String(Date.now()));
+      if (Date.now() - Number(localStorage.getItem(key) || 0) < timeoutMs) localStorage.setItem(key, String(Date.now()));
     };
     const names = ['pointerdown','keydown','scroll','touchstart'];
     names.forEach(name => window.addEventListener(name, interact, { passive: true }));
