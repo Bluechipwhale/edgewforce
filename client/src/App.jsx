@@ -207,6 +207,7 @@ export default function App() {
   }, []);
 
   const handleLoginSuccess = (userData) => {
+    localStorage.setItem('ewf_last_interaction_at', String(Date.now()));
     setUser(userData);
     if (userData) {
       localStorage.setItem('ewf_user', JSON.stringify(userData));
