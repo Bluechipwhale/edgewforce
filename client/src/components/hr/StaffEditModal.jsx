@@ -42,6 +42,7 @@ export default function StaffEditModal({
         work_location: employee.work_location || 'Maryland',
         supervisor_name: employee.supervisor_name || '',
         rank_code: employee.rank_code || 'STAFF',
+        workforce_mode: employee.workforce_mode || 'GEOFENCED',
         emergency_contact_name: employee.emergency_contact_name || '',
         emergency_contact_relationship: employee.emergency_contact_relationship || '',
         emergency_contact_phone: employee.emergency_contact_phone || '',
@@ -344,6 +345,18 @@ export default function StaffEditModal({
                   <option value="MANAGER">Manager (Level 6)</option>
                   <option value="SUPERVISOR">Supervisor (Level 7)</option>
                   <option value="STAFF">Operations Staff (Level 8)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-zinc-500 mb-1">Attendance mode</label>
+                <select
+                  name="workforce_mode"
+                  value={formData.workforce_mode}
+                  onChange={handleChange}
+                  className="w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs focus:ring-2 focus:ring-orange-500 outline-none"
+                >
+                  <option value="GEOFENCED">Geofenced team</option>
+                  <option value="HOVERING">Hovering team (no workplace geofence)</option>
                 </select>
               </div>
               <div>

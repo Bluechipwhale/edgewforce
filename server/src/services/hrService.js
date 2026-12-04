@@ -576,7 +576,8 @@ export const hrService = {
       transport_allowance = 50000,
       other_allowance = 20000,
       address = '15 Atiba Osborne, Mende, Maryland, Lagos',
-      date_of_birth
+      date_of_birth,
+      workforce_mode = 'GEOFENCED'
     } = staffData;
 
     if (!first_name || !last_name) {
@@ -673,6 +674,7 @@ export const hrService = {
       department: department || 'Commercial Sales',
       position: position || 'Operations Officer',
       territory: territory || 'Headquarters',
+      workforce_mode: String(workforce_mode).toUpperCase() === 'HOVERING' ? 'HOVERING' : 'GEOFENCED',
       work_location: staffData.work_location || territory || 'Headquarters',
       state: staffData.state || 'Lagos',
       lga: staffData.lga || '',

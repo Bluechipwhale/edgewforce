@@ -47,6 +47,33 @@ test('Field Force Tracking & Supervisor Monitoring Module Test Suite', async (t)
     is_active: true
   });
 
+  await db.insert('employees', {
+    id: 10,
+    company_id: 1,
+    employee_code: 'HOVER-001',
+    first_name: 'Mobile',
+    last_name: 'Agent',
+    full_name: 'Mobile Agent',
+    role_code: 'FIELD_AGENT',
+    position: 'Hovering Team Agent',
+    workforce_mode: 'HOVERING',
+    status: 'active'
+  });
+
+  await t.test('Hovering team can clock in without an assigned workplace geofence', async () => {
+    const result = await fieldService.checkIn({
+      employeeId: 10,
+      latitude: 6.5244,
+      longitude: 3.3792,
+      accuracy: 8,
+      address: 'Mobile field location',
+      testDate: '2026-12-04T07:15:00.000Z'
+    });
+    assert.equal(result.is_geofence_verified, true);
+    assert.equal(result.geofence_status, 'Not Required (Hovering Team)');
+    assert.equal(result.location_name, 'Hovering Team (Mobile)');
+  });
+
   await t.test('1. Field Agent Check-In inside store geofence (<= 150m) succeeds', async () => {
     // Mega Plaza: Lat 6.4281, Lng 3.4219
     const checkInResult = await fieldService.checkIn({

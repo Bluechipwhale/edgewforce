@@ -106,6 +106,7 @@ export default function HRDashboard({ user, initialTab = 'overview' }) {
     city: 'Ikeja',
     territory: 'Lagos - Ikeja',
     rank_code: 'STAFF',
+    workforce_mode: 'GEOFENCED',
     assigned_location_id: '',
     base_salary: '350000',
     housing_allowance: '150000',
@@ -363,6 +364,7 @@ export default function HRDashboard({ user, initialTab = 'overview' }) {
         position: 'Operations Officer',
         territory: 'Lagos Mainland',
         rank_code: 'STAFF',
+        workforce_mode: 'GEOFENCED',
         base_salary: '350000',
         housing_allowance: '150000',
         transport_allowance: '75000',
@@ -1453,6 +1455,19 @@ export default function HRDashboard({ user, initialTab = 'overview' }) {
                 <option value="Technology & IT">Technology & IT</option>
                 <option value="Corporate Operations">Corporate Operations</option>
               </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-1">Attendance mode</label>
+              <select
+                className="form-input"
+                value={registerForm.workforce_mode || 'GEOFENCED'}
+                onChange={(e) => setRegisterForm({ ...registerForm, workforce_mode: e.target.value })}
+              >
+                <option value="GEOFENCED">Geofenced team — assigned workplace required</option>
+                <option value="HOVERING">Hovering team — mobile attendance, no workplace geofence</option>
+              </select>
+              <p className="text-[10px] text-zinc-500 mt-1">Hovering team members still share device GPS at clock-in for the attendance audit.</p>
             </div>
 
             <div>
