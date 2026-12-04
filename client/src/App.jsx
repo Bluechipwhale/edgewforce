@@ -25,8 +25,40 @@ import AgentSOSView from './components/field/AgentSOSView';
 
 import { api } from './lib/api';
 import { supabase, getSupabaseSession, signOutSupabase } from './lib/supabase';
+import ActivityBoundary from '../route-portal/ActivityBoundary';
 
 export default function App() {
+  useEffect(() => {
+    const timeoutMs = 2 * 60 * 60 * 1000;
+    const key = 'ewf_last_interaction_at';
+    const check = () => {
+      const last = Number(sessionStorage.getItem(key) || Date.now());
+      if (Date.now() - last >= timeoutMs && (localStorage.getItem('ewf_token') || localStorage.getItem('ewf_supabase_auth'))) {
+        sessionStorage.removeItem(key);
+        localStorage.setItem('ewf_logout_reason', 'Signed out after two hours without app interaction.');
+        signOutSupabase().catch(() => {});
+        localStorage.removeItem('ewf_token');
+        sessionStorage.removeItem('ewf_token');
+        window.location.assign('/');
+      }
+    };
+    if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, String(Date.now()));
+    const interact = e => {
+      if (!e.isTrusted || document.visibilityState !== 'visible') return;
+      check();
+      if (Date.now() - Number(sessionStorage.getItem(key) || 0) < timeoutMs) sessionStorage.setItem(key, String(Date.now()));
+    };
+    const names = ['pointerdown','keydown','scroll','touchstart'];
+    names.forEach(name => window.addEventListener(name, interact, { passive: true }));
+    document.addEventListener('visibilitychange', check);
+    const timer = setInterval(check, 30000);
+    check();
+    return () => {
+      names.forEach(name => window.removeEventListener(name, interact));
+      document.removeEventListener('visibilitychange', check);
+      clearInterval(timer);
+    };
+  }, []);
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem('ewf_user');
@@ -288,7 +320,7 @@ export default function App() {
 
   return (
     <>
-      <Shell
+      <ActivityBoundary user={user}><Shell
         user={user}
         dark={dark}
         onToggleTheme={handleToggleTheme}
@@ -298,7 +330,7 @@ export default function App() {
       >
         <GlobalAlertBanner />
         {renderDashboard()}
-      </Shell>
+      </Shell></ActivityBoundary>
 
       {/* Force Password Change on First-Time Access */}
       {mustChangePassword && (
